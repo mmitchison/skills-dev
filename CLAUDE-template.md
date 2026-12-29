@@ -26,9 +26,8 @@ This project uses the `wiki` and `notebook` skills (installed from `wiki-noteboo
 
 The project is a git repository, pushed by the user to a private GitHub repository.
 
-- Claude commits only when the user asks, after running the skills' check scripts, and suggests a commit message at the end of each pass of work.
+- The user commits. Claude never runs `git add` or `git commit`: at the end of each pass of work it runs the skills' check scripts and gives the user the commands to run, with the files named and a suggested message (see the notebook skill's "Committing").
 - Claude never pushes, never rewrites history, and never changes git configuration.
-- Run `git -C <project root> add …` and `git -C <project root> commit …` as separate commands, not chained after `cd … &&`.
 - Commands that only read (`git status`, `git log`, `git diff`, `git show`) may be used freely. Restoring an old version of a file changes files, so ask first.
 
 ## Project specifics

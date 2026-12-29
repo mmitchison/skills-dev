@@ -1,6 +1,6 @@
 ---
 name: notebook
-description: "The user's research notebook: the working record of derivations in progress, numerical and symbolic checks, ideas, open questions and dead ends. Use it during any substantive research session to record finished derivations, checks that have been run and dead ends worth keeping, and when the user asks to 'note this down', 'add to the notebook', 'notebook this', 'commit the notebook', 'where did we discuss X' or 'what did we conclude about Y'. Distinct from the wiki skill: the wiki holds verified, settled results; the notebook holds everything that is not yet settled. Verified results move to the wiki with /wiki ingest, after the user approves."
+description: "The user's research notebook: the working record of derivations in progress, numerical and symbolic checks, ideas, open questions and dead ends. Use it during any substantive research session to record finished derivations, checks that have been run and dead ends worth keeping, and when the user asks to 'note this down', 'add to the notebook', 'notebook this', 'prepare a commit', 'where did we discuss X' or 'what did we conclude about Y'. Distinct from the wiki skill: the wiki holds verified, settled results; the notebook holds everything that is not yet settled. Verified results move to the wiki with /wiki ingest, after the user approves."
 ---
 
 # Notebook skill
@@ -117,24 +117,25 @@ When a result is checked and matters for the long term, propose it to the user f
 
 ## Committing
 
-The notebook is in a git repository (the registry's `repos`). Commit only when the user asks:
+The notebook is in a git repository (the registry's `repos`). **The user commits; Claude never runs `git add` or `git commit`.** Those commands would have to run outside the sandbox, and git can run commands named in a repository's configuration, so they are a way out of it. Claude prepares the commit and hands the user the commands:
 
 1. **Run the checks:** `python3 <skill-dir>/scripts/notebook_ci.py --notebook <name>`. They report broken links and heading links, orphan pages, pages missing from the index, broken Prev/Next chains, file names that clash across the vault, frontmatter problems, markers without check scripts, glossary links, nested repositories that are not ignored, and files git would track that are too large (over 5 MiB reported, over 25 MiB an error) or in the wrong place.
-2. **Fix errors** (exit code 1) before committing. Report warnings to the user; they do not block.
-3. **Stage, then check what is staged**, running each command on its own (not chained after `cd … &&`, which keeps it in the sandbox). Name the files; never `git add -A` or `git add .`.
+2. **Fix errors** (exit code 1). Report warnings to the user; they do not block.
+3. **Look at what changed** with `git -C <repo> status` and `git -C <repo> diff`, which only read.
+4. **Give the user one block to run**, with the files named (never `git add -A` or `git add .`), the staged check, and a suggested message:
 
    ```sh
-   git -C <repo> add <files>
-   python3 <skill-dir>/scripts/check_staged.py --repo <repo>
+   git -C <repo> add <file> <file> …
+   python3 ~/.claude/skills/notebook/scripts/check_staged.py --repo <repo>
+   git -C <repo> commit -m "notebook: <summary of the pass>"
    ```
 
-   It lists the staged files by size. If it reports an error, or anything large or unexpected, unstage it (`git -C <repo> restore --staged <file>`) and tell the user before going on.
-4. **Commit:** `git -C <repo> commit -m "notebook: <summary of the pass>"`.
-5. **Report** what was committed, the check summary, and any checks worth running next.
+   Say that the user can run each line in the conversation by typing `!` before it, and should stop before the commit if `check_staged.py` reports an error or anything unexpected (`git -C <repo> restore --staged <file>` unstages a file).
+5. **Afterwards**, if the user asks, confirm with `git -C <repo> log -1 --stat`, which only reads, and report what was committed.
 
 **Keeping the repository small.** Git keeps every committed version of every file, and removing a file from history means rewriting it, which we never do. So generated data is kept out from the start: a check's bulk output goes in `checks/<topic>/data/`, which `.gitignore` leaves out (see `templates/gitignore-research` in the skills repository), and the receipt records the outcome in words and numbers, so the evidence survives without the data. Scripts and small text results in `checks/<topic>/output/` are committed. Images go in the vault's attachment folder.
 
-At the end of each pass of work, suggest a commit message and wait. **Never push**: the user runs `git push`. Never rewrite history or change git configuration.
+At the end of each pass of work, prepare the commit as above and wait. **Never push**: the user runs `git push`. Never rewrite history or change git configuration. Commands that only read (`git status`, `git log`, `git diff`, `git show`) may be used freely.
 
 ## Recall
 

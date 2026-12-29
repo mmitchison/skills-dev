@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check what is staged for the next commit: size, and data or images in the wrong place.
 
-    check_staged.py --repo <repo> [--kind vault]   # Claude runs this after `git add`, before committing
+    check_staged.py --repo <repo> [--kind vault]   # after `git add`, before committing
     check_staged.py --hook [--kind code]           # as a pre-commit hook (see templates/pre-commit)
 
 Lists the staged files with their sizes and applies the rules in file_hygiene.py,

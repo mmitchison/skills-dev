@@ -8,7 +8,7 @@ Two Claude Code skills for keeping research knowledge in plain markdown, read in
 Adapted by MTM, with Claude, from [lejono/wiki-notebook-skills](https://github.com/lejono/wiki-notebook-skills). The main changes:
 
 - the skills refer to the owner as "the user"; the user's comments in pages are lines that start `MTM:`, which only the user writes, and the user is tagged by the registry's `user_tag` (`MTM`), as the label of a check made by hand, as a wiki's maintainer and as a page's author;
-- version control is git, not jj; Claude commits only when asked and never pushes;
+- version control is git, not jj; the user commits and pushes, and Claude prepares each commit (checks, file list, message) but never runs `git add` or `git commit`, which would have to run outside the sandbox;
 - the wiki holds settled knowledge only, and its structure is pages, subpages and a glossary;
 - sources are LaTeX files fetched from arXiv where possible, with PDFs kept for papers that have no source;
 - notebook file names carry no date (the date is in the frontmatter), and standing files carry the project name;
@@ -73,7 +73,7 @@ The skills hold no list of wikis or notebooks: that is `registry.json` at the to
 GitHub warns about files over 50 MiB, blocks files over 100 MiB, and recommends repositories stay under 1 GB ([About large files on GitHub](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github)). A file once committed stays in the history, and removing it means rewriting history, which we do not do. So large and generated files are kept out from the start:
 
 1. **Ignore file.** Copy the matching template to the repository's root as `.gitignore`: `gitignore-research` for the vault, `gitignore-sources`, `gitignore-paper` or `gitignore-code`.
-2. **Hook (optional).** Claude already checks before every commit: the checkers report large or misplaced files, and `check_staged.py` lists what is staged. The pre-commit hook adds the same check to commits that skip those steps, such as the user's own commits from the terminal or other agents' commits. It refuses any staged file over 25 MiB, or a commit that adds more than 100 MiB in all. Without it, a file over 100 MiB is refused by GitHub at push (a nuisance, fixed locally), but a file between 5 and 100 MiB goes through and stays in the history. Until then, look at `git status` before committing and name files in `git add` rather than using `-A` or `.`. Agents cannot write in `.git` or change git configuration, so the user installs it, in one of two ways:
+2. **Hook (optional, recommended).** The commands Claude hands over for each commit include `check_staged.py`, which lists what is staged. The pre-commit hook runs the same check on every commit, so it still happens when that line is skipped, or for commits made in other ways. It refuses any staged file over 25 MiB, or a commit that adds more than 100 MiB in all. Without it, a file over 100 MiB is refused by GitHub at push (a nuisance, fixed locally), but a file between 5 and 100 MiB goes through and stays in the history. Until then, look at `git status` before committing and name files in `git add` rather than using `-A` or `.`. Agents cannot write in `.git` or change git configuration, so the user installs it, in one of two ways:
 
    - in one repository (recommended):
 
