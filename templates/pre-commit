@@ -1,0 +1,14 @@
+#!/bin/sh
+# Pre-commit hook: refuses a commit that stages a file over the size limit (25 MiB) or adds
+# more than 100 MiB in all, and reports generated data or attachments in the wrong place.
+# Optional: see "Setting up a repository" in the README. Install it per repository
+# (<repo>/.git/hooks/pre-commit), and set KIND to what the repository holds:
+# vault, sources, paper or code.
+# `git commit --no-verify` skips it for one commit, if ever needed.
+KIND=vault
+CHECK="$HOME/.claude/skills/notebook/scripts/check_staged.py"
+if [ ! -f "$CHECK" ] || ! command -v python3 >/dev/null 2>&1; then
+    echo "pre-commit: $CHECK or python3 not found; size check skipped" >&2
+    exit 0
+fi
+exec python3 -I "$CHECK" --hook --kind "$KIND"

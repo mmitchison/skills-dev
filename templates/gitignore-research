@@ -1,0 +1,37 @@
+# .gitignore for a research repository: the Obsidian vault with the private wiki and notebook.
+# Copy to the repository's root as .gitignore.
+
+# macOS and Python
+.DS_Store
+__pycache__/
+*.pyc
+
+# Claude Code's local state and personal settings, at the top only. A .claude/ folder
+# anywhere below is left visible on purpose: it could hold instructions or skills that
+# Claude Code would load, so it should show up in `git status`.
+/.claude/
+
+# Obsidian: open tabs and recent files change on every click; trash holds deleted notes;
+# plugin settings can hold tokens
+.obsidian/workspace*.json
+.obsidian/plugins/*/data.json
+.trash/
+
+# Generated data from checks (notebook) and verification scripts (wiki).
+# Scripts and small text results in output/ are kept; bulk data goes in data/.
+**/checks/**/data/
+**/verification/**/data/
+**/checks/**/*.npy
+**/checks/**/*.npz
+**/checks/**/*.h5
+**/checks/**/*.hdf5
+**/checks/**/*.pkl
+**/checks/**/*.pickle
+**/checks/**/*.parquet
+**/verification/**/*.npy
+**/verification/**/*.npz
+**/verification/**/*.h5
+**/verification/**/*.hdf5
+**/verification/**/*.pkl
+**/verification/**/*.pickle
+**/verification/**/*.parquet

@@ -1,0 +1,10 @@
+# .gitignore for the sources repository.
+#   arxiv/<key>/    downloaded by arxiv_fetch.py; only source.json is kept, and the rest
+#                   can be downloaded again from it (`arxiv_fetch.py restore`)
+#   private/<key>/  sources that cannot be downloaded again (journal PDFs, drafts from
+#                   colleagues): never pushed, so never in git. They exist only on this
+#                   computer and its backups.
+.DS_Store
+/arxiv/*/*
+!/arxiv/*/source.json
+/private/

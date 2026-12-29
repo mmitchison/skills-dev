@@ -1,0 +1,15 @@
+# .gitignore for a coding project. Data and results stay out of git: keep them in data/
+# and results/, backed up separately, or attach a fixed dataset to a GitHub release.
+.DS_Store
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+/data/
+/results/
+*.npy
+*.npz
+*.h5
+*.hdf5
+*.pkl
+*.parquet
