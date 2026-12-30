@@ -57,7 +57,7 @@ This folder is the copy for editing, and must be a git repository. The skills Cl
 S=~/agents/skills-dev
 git -C $S status                                 # must show nothing: no changes, no new files
 git -C $S diff installed..HEAD                   # what changed since the last install
-                                                 # (the first time: git -C $S show --stat HEAD)
+                                                 # (the first time: git -C $S log --stat HEAD)
 rm -rf ~/.claude/skills/wiki ~/.claude/skills/notebook
 git -C $S archive HEAD wiki notebook | tar -x -C ~/.claude/skills/
 git -C $S tag -f installed                       # marks what was installed
