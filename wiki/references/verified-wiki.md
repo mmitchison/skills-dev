@@ -9,7 +9,7 @@ The format of both tiers. The check script `scripts/wiki_ci.py` enforces the str
 ├── <wiki>_index.md            the index: links to every section map
 ├── <wiki>_log.md              the log (see SKILL.md)
 ├── <wiki>_glossary.md         every term, alphabetical
-├── <wiki>_conventions.md      notation and conventions; a dictionary for each source
+├── <wiki>_conventions.md      global notation and conventions
 ├── library.bib                the bibliography (bib_add.py only)
 └── <section>/
     ├── <section>_map.md       the section map: links to its pages
@@ -22,7 +22,7 @@ The format of both tiers. The check script `scripts/wiki_ci.py` enforces the str
 - **Index → section map → page → subpage.** Each section has a folder and a map. A page's parent is its map; a subpage's parent is a page.
 - **At most two levels below a map**: page and subpage. A page with more than about ten subpages becomes a map of its own (a sub-map, linked from its section map).
 - **Every page and map has a parent link** directly under its title: `**Parent:** [[automata_map]]`.
-- There are no pages that only summarise a source. Sources are recorded in `library.bib`, their files in the registry's `sources` folder, and their notation in the conventions page. A reading note on one paper is allowed when the paper needs discussing in its own right; it goes under a Literature section like any other page.
+- There are no pages that only summarise a source. Sources are recorded in `library.bib` and their files in the registry's `sources` folder. A reading note on one paper is allowed when the paper needs discussing in its own right, or is quoted on many pages; it goes under a Literature section like any other page, and holds that paper's notation dictionary.
 - File names are unique across the vault. Pages are named in plain words with spaces (`cyclic index.md`); maps and standing pages carry the wiki or section name (`automata_map.md`, `classicalte_glossary.md`).
 
 ## Frontmatter
@@ -88,7 +88,13 @@ Keep each page under about 100 lines. If a topic needs more, give the parts subp
 
 ## Conventions
 
-`<wiki>_conventions.md` records the wiki's own notation and, for each source whose notation differs, a short dictionary: `smith2024entropy: their $\mathcal{O}_T$ is our $O_T$; they index from 1`. Equations quoted from a source keep the source's notation, copied exactly; the conventions page says how it maps onto ours.
+`<wiki>_conventions.md` records the global notation and conventions that pages keep to where they can: for example the base of logarithms, the symbol for definitions, how vectors and indices are written. It stays short, and holds no dictionary for individual sources. Notation is recorded at three levels:
+
+- **global**, in the conventions page, chosen by the user;
+- **project**, in the Conventions section of each notebook project's handoff, for notation shared by one project's pages;
+- **local**, on the page itself. Equations quoted from a source keep the source's notation, copied exactly, so a page that quotes a source whose notation differs says how it maps onto ours, in a line next to the quote: `Notation: in (smith2024entropy) $\mathcal{O}_T$ is our $O_T$, and indices start at 1.` A source quoted on many pages gets a reading note that holds its dictionary, and the pages link to it.
+
+Where a field's standard notation conflicts with the global conventions, a page may follow the field and says so in its notation line.
 
 ## Superseding a page
 

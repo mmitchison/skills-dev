@@ -28,6 +28,7 @@ Shared by the `notebook` and `wiki` skills. The user reads pages in Obsidian, wh
 5. **Display and inline maths.** Always `$$…$$` for display and `$…$` for inline. Never ```` ```latex ```` or ```` ```math ```` fences, which Obsidian does not render.
 6. **Numbering.** Number equations that are referred to with `\tag{N}`. On a page that belongs to a sequence (a calculation in parts, or a subpage), use hierarchical numbers such as `\tag{2.3}`, or a prefix such as `\tag{C3}`, so that references across pages are unambiguous.
 7. **Write to files.** Anything with more than a line of LaTeX goes in a page, not only in the conversation, because MathJax does not render in the terminal.
+8. **Notation that differs from ours.** A copied equation keeps the source's notation. If that differs from the notation the page works in (the wiki's global conventions, or the project's), say how it maps, in one line next to the quote: `Notation: in (moore1956gedankenexperiments) $n$ is the number of states; we write $|Q|$.` There is no central dictionary of sources' notation; a source quoted on many pages gets a reading note that holds one.
 
 ## Obsidian specifics
 

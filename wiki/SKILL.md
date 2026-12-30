@@ -119,7 +119,7 @@ python3 <skill-dir>/scripts/bib_add.py --bib <wiki bib> refresh                 
 
 Every field is passed through from Crossref or the arXiv API, the returned record must carry the identifier asked for, and any doubt aborts the write. Keys have the form NameYearFirstword (`moore1956gedanken`). See `references/sources.md` for what the script contacts.
 
-Pages cite references by key with a precise location: `(moore1956gedanken, Theorem 6, p. 145)`, and list the keys in the frontmatter's `sources:`. Notation that differs between sources is recorded in the conventions page.
+Pages cite references by key with a precise location: `(moore1956gedanken, Theorem 6, p. 145)`, and list the keys in the frontmatter's `sources:`. The conventions page records the notation the wiki keeps to; where a page quotes a source whose notation differs, the page itself says how it maps onto ours (see `references/verified-wiki.md`, Conventions).
 
 ## Errors and corrections
 
