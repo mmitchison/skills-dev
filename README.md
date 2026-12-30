@@ -43,8 +43,7 @@ templates/
 ├── gitignore-research                   for the vault: wiki and notebook
 ├── gitignore-sources                    for the sources: keeps only source.json for arXiv papers
 ├── gitignore-paper                      for a LaTeX paper
-├── gitignore-code                       for a coding project
-└── pre-commit                           optional hook that refuses files over 25 MiB
+└── gitignore-code                       for a coding project
 tests/                                   unit tests for the scripts
 ```
 
@@ -70,38 +69,15 @@ The skills hold no list of wikis or notebooks: that is `registry.json` at the to
 
 ## Setting up a repository
 
-GitHub warns about files over 50 MiB, blocks files over 100 MiB, and recommends repositories stay under 1 GB ([About large files on GitHub](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github)). A file once committed stays in the history, and removing it means rewriting history, which we do not do. So large and generated files are kept out from the start:
+1. **Ignore file.** Copy the matching template to the repository's root as `.gitignore`: `gitignore-research` for the vault, `gitignore-sources`, `gitignore-paper` or `gitignore-code`. They keep out what must never be published or does not belong in history:
+   - `gitignore-sources` keeps only each `arxiv/<key>/source.json`. The downloaded LaTeX can be fetched again (`arxiv_fetch.py restore`), and arXiv's terms do not allow serving it from elsewhere. `private/` is never committed, so it is never pushed.
+   - `gitignore-research` keeps out Claude Code's local state at the top of the vault, Obsidian's workspace files, plugin settings (which can hold tokens) and the trash, and generated data in `checks/<topic>/data/` and `verification/<topic>/data/`. A `.claude/` folder below the top is left visible on purpose, so that one planted there shows in `git status`.
+   - `gitignore-paper` and `gitignore-code` keep out build files, and the data and results folders.
 
-1. **Ignore file.** Copy the matching template to the repository's root as `.gitignore`: `gitignore-research` for the vault, `gitignore-sources`, `gitignore-paper` or `gitignore-code`.
-2. **Hook (optional, recommended).** The commands Claude hands over for each commit include `check_staged.py`, which lists what is staged. The pre-commit hook runs the same check on every commit, so it still happens when that line is skipped, or for commits made in other ways. It refuses any staged file over 25 MiB, or a commit that adds more than 100 MiB in all. Without it, a file over 100 MiB is refused by GitHub at push (a nuisance, fixed locally), but a file between 5 and 100 MiB goes through and stays in the history. Until then, look at `git status` before committing and name files in `git add` rather than using `-A` or `.`. Agents cannot write in `.git` or change git configuration, so the user installs it, in one of two ways:
-
-   - in one repository (recommended):
-
-     ```sh
-     cp templates/pre-commit <repo>/.git/hooks/pre-commit
-     chmod +x <repo>/.git/hooks/pre-commit
-     ```
-
-     then set `KIND=` in the copy to `vault`, `sources`, `paper` or `code`. Only a vault is told to keep images in `attachments/`.
-
-   - once, for every repository on the computer:
-
-     ```sh
-     mkdir -p ~/.config/git/hooks
-     cp templates/pre-commit ~/.config/git/hooks/pre-commit
-     chmod +x ~/.config/git/hooks/pre-commit
-     git config --global core.hooksPath ~/.config/git/hooks
-     ```
-
-     This replaces every repository's own hooks folder, so a hook that a repository already has stops running: one cloned from someone else, or the hooks Git LFS installs. Every repository is also checked as a vault. Undo it with `git config --global --unset core.hooksPath`.
-
-   Either way the hook runs the installed copy of the skills, in `~/.claude/skills/notebook/scripts/`. If that copy or `python3` is missing, the hook says so and lets the commit through, rather than refusing every commit.
-
-3. **Obsidian attachments.** In Obsidian, Settings → Files and links → Default location for new attachments → "In the folder specified below", and name it `attachments`. Pasted images then land in one place, which the checkers expect.
-4. **Backups.** Git is not a backup ("Git is not designed to serve as a backup tool", same page), and the ignored files are in no repository: downloaded sources, generated data, code data, and `sources/private/`, which is never pushed. Keep Time Machine or another backup running on the whole folder. For `sources/private/` that backup is the only copy besides the original.
-5. **A public wiki** is its own repository and vault. Put a file named `PUBLIC` at its top: the wiki checker then applies the public rules whatever the registry says. Make the repository with fresh history (never by copying a private repository's `.git`), and read the complete `git diff` of what will be published before the first push. The checker catches paths, links and `MTM:` lines, not private ideas in plain words, so reading each promoted page is still the main control.
-
-Git LFS is the answer for large files that must be tracked, but its storage counts against the GitHub plan's quota, and nothing in this structure needs it yet. A fixed dataset or a submitted paper can instead be attached to a GitHub release.
+   Check what will be committed with `git status` before each commit, and name files in `git add` rather than using `-A` or `.`, except for the first import into a new repository.
+2. **Obsidian attachments.** In Obsidian, Settings → Files and links → Default location for new attachments → "In the folder specified below", and name it `attachments`. Pasted images then land in one place, which the checkers expect.
+3. **Backups.** Git is not a backup, and the ignored files are in no repository: downloaded sources, generated data, code data, and `sources/private/`, which is never pushed. Keep Time Machine or another backup running on the whole folder. For `sources/private/` that backup is the only copy besides the original.
+4. **A public wiki** is its own repository and vault. Put a file named `PUBLIC` at its top: the wiki checker then applies the public rules whatever the registry says. Make the repository with fresh history (never by copying a private repository's `.git`), and read the complete `git diff` of what will be published before the first push. The checker catches paths, links and `MTM:` lines, not private ideas in plain words, so reading each promoted page is still the main control.
 
 ## Requirements
 
