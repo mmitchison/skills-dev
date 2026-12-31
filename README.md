@@ -9,12 +9,9 @@ Adapted by MTM, with Claude, from [lejono/wiki-notebook-skills](https://github.c
 
 - the skills refer to the owner as "the user"; the user's comments in pages are lines that start `MTM:`, which only the user writes, and the user is tagged by the registry's `user_tag` (`MTM`), as the label of a check made by hand, as a wiki's maintainer and as a page's author;
 - version control is git, not jj; the user commits and pushes, and Claude prepares each commit (checks, file list, message) but never runs `git add` or `git commit`, which would have to run outside the sandbox;
-- the wiki holds settled knowledge only, and its structure is pages, subpages and a glossary;
 - work is grouped by project: each has its own notebook and, once it has verified results to share, its own wiki in a repository of its own; one general wiki, the sources and the bibliography are shared;
-- the calculation packages follow upstream's roles and flat layout;
 - sources are LaTeX files fetched from arXiv where possible, with PDFs kept for papers that have no source;
 - file names carry no date (the date is in the frontmatter), except for records of one event, and standing files carry the project name;
-- shared rules on writing style, and markers for numerical checks and checks by hand.
 
 ## Contents
 
@@ -79,7 +76,7 @@ The skills hold no list of wikis or notebooks: that is `registry.json` at the to
 
 1. **Ignore file.** Copy the matching template to the repository's root as `.gitignore`: `gitignore-research` for the vault, `gitignore-wiki` for a project's wiki, `gitignore-sources`, `gitignore-paper` or `gitignore-code`. They keep out what must never be published or does not belong in history:
    - `gitignore-sources` keeps only each `arxiv/<key>/source.json`. The downloaded LaTeX can be fetched again (`arxiv_fetch.py restore`), and arXiv's terms do not allow serving it from elsewhere. `private/` is never committed, so it is never pushed.
-   - `gitignore-research` keeps out Claude Code's local state at the top of the vault, Obsidian's workspace files, plugin settings (which can hold tokens) and the trash, generated data in the `data/` folders of checks, and project wikis (`/*/wiki/`), which are repositories of their own. A `.claude/` folder below the top is left visible on purpose, so that one planted there shows in `git status`.
+   - `gitignore-research` keeps out Claude Code's local state at the top of the vault, Obsidian's settings (plugin settings can hold tokens) and trash, generated data in the `data/` folders of checks, and project wikis (`/*/wiki/`), which are repositories of their own. A `.claude/` folder below the top is left visible on purpose, so that one planted there shows in `git status`.
    - `gitignore-paper` and `gitignore-code` keep out build files, and the data and results folders.
 
    Check what will be committed with `git status` before each commit, and name files in `git add` rather than using `-A` or `.`, except for the first import into a new repository.

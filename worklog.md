@@ -157,5 +157,6 @@ Flat or a folder per package (**agreed: flat**, after a critical analysis the us
 
 ### Next
 
-- The user reviews, commits and installs the skills, and commits the pending changes in `research/`.
-- Then the move, as set out in `migration/README.md`.
+- **Done on 2026-12-31:** the move, as set out in `migration/README.md`. The user replaced `CLAUDE.md` and `registry.json`. `Untitled.md`, which was empty, was deleted at the user's request.
+- **Stated:** git does not track Obsidian's settings; `templates/gitignore-research` now ignores `/.obsidian/`.
+- The user installs the skills, commits the move, sets and tests the permission rules, runs `git init` for the paper, and then deletes `migration/`.

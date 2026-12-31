@@ -11,10 +11,9 @@ __pycache__/
 # Claude Code would load, so it should show up in `git status`.
 /.claude/
 
-# Obsidian: open tabs and recent files change on every click; trash holds deleted notes;
-# plugin settings can hold tokens
-.obsidian/workspace*.json
-.obsidian/plugins/*/data.json
+# Obsidian: its settings (open tabs change on every click, and plugin settings can hold
+# tokens), and its trash, which holds deleted notes
+/.obsidian/
 .trash/
 
 # Project wikis: each is a repository of its own, so that it can be shared.
