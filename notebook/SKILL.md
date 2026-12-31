@@ -82,7 +82,7 @@ Raise a marker only when the check exists on disk, has been run, and has an entr
 
 ## Page format
 
-One topic per page. Pages have no length limit. A page must **stand on its own**: a reader who opens it cold can follow it without opening another page first, so restate the setup and define every symbol. A calculation with a precise statement, a derivation and checks is written as a **package**: `<topic>_problem.md`, `<topic>_summary.md`, `<topic>_calculation.md` and `<topic>_verification.md`, with check scripts in `checks/<topic>/`. Anything smaller is a topic page. When a page grows past what can be read in one sitting, split it into a lead page that states the result and linked pages for each significant step. Never compress a derivation to save space.
+One topic per page. Pages have no length limit. A page must **stand on its own**: a reader who opens it cold can follow it without opening another page first, so restate the setup and define every symbol. A calculation with a precise statement, a derivation and checks is written as a **package**: `<topic>_problem.md`, `<topic>_summary.md`, `<topic>_calculation.md` and `<topic>_verification.md`, with check scripts in `checks/<topic>/`. Write the problem page in Lamport-node style: each claim is a numbered node, ASSUME … PROVE …, with every assumption explicit in the node itself. Anything smaller is a topic page. When a page grows past what can be read in one sitting, split it into a lead page that states the result and linked pages for each significant step. Never compress a derivation to save space.
 
 ```markdown
 ---

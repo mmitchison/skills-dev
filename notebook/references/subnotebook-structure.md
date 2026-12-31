@@ -55,13 +55,58 @@ A package grows in this order:
 | File | Role |
 |---|---|
 | `_summary` | The entry point: the current answer, status, scope and caveats, and links to the rest of the package. |
-| `_problem` | A statement that stands on its own, precise enough to hand word for word to another reader or another AI: the claims, every assumption and convention made explicit in the statement itself, what is given and what is to be shown. |
-| `_calculation` | The derivation, line by line, with key equations numbered. A structured proof of a theorem goes here too: numbered steps, each with its justification. |
+| `_problem` | Self-contained problem statement: assumptions, conventions, given data, and what is to be shown. Lamport-node style: every assumption is explicit in the statement itself. See "The problem statement" below. |
+| `_calculation` | The derivation, line by line, with key equations numbered. It proves the nodes of the problem page, citing its labels. A structured proof in Lamport's style goes here too: numbered steps, each a claim with its justification, split into substeps where needed. |
 | `_verification` | The checks made, their outcomes, and links to the scripts and output in `checks/<topic>/`. An adversarial review goes here too: who or what reviewed it, when, what was examined and what was found. |
 | `_appendix` | Optional: long algebra, side lemmas, tables, alternative derivations. |
 | `_attempts` | Optional: failed approaches worth recording, and why they failed. |
 
 Every package file is linked from an index and links to its siblings through the navigation line.
+
+### The problem statement
+
+Write each claim as a **Lamport node**: a numbered statement that lists everything it assumes and exactly what is to be proved, in the form ASSUME … PROVE … (after Lamport, "How to Write a 21st Century Proof"). The test is that someone given only this page, with none of its links, could prove the claim or refute it.
+
+The page has these sections, in this order. Leave out one that would be empty.
+
+1. **Definitions and conventions** (D1, D2, …): every symbol, with its type and range, and every choice that changes the result: signs, units, base of logarithms, Fourier convention, index origin, order of operations.
+2. **Given** (G1, G2, …): data and known results that may be used without proof, each with its source.
+3. **To show** (C1, C2, …): the nodes.
+4. **Notes**, kept apart from the statement: motivation, where an assumption comes from, what is left out, and earlier wordings.
+
+````markdown
+## Definitions and conventions
+
+- **D1.** $L \ge 1$ is an integer. States are columns in $\mathrm{GF}(2)^L$, with coordinates numbered from 0.
+- **D2.** …
+
+## Given
+
+- **G1.** For a matrix $O$ over a field with $L$ columns, $\operatorname{rank} O + \dim \ker O = L$. Source: (…).
+
+## To show
+
+**C1.** (Mutual information of the two windows)
+
+- **ASSUME:**
+  1. $T \ge 1$ is an integer.
+  2. $M$ is an invertible $L \times L$ matrix over $\mathrm{GF}(2)$.
+  3. $z_{-T}$ is uniform on $\mathrm{GF}(2)^L$.
+  4. $y_{-T}, \dots, y_{T-1}$ are uniform bits, and $z_{-T}, y_{-T}, \dots, y_{T-1}$ are mutually independent.
+- **PROVE:** $I(\mathrm{Past}_T; \mathrm{Future}_T) = 2 r_T - r_{2T}$, with the windows of D5 and the rank $r_k$ of D4.
+````
+
+Rules for a node:
+
+- **List every assumption in the node itself**, even if another node has the same one. To reuse a node's list, say so exactly: "ASSUME: C1.1 to C1.4, and …". Never write "under the usual assumptions", and never leave an assumption only in the text around the node, in Notes or behind a link.
+- **Introduce every variable** with its type and range, and make the quantifiers explicit: for every $T \ge 1$, or for one fixed $T$?
+- **State assumptions exactly.** "The inputs are independent" does not say of what, or whether jointly or in pairs.
+- **One claim to a node.** Split a statement with several conclusions.
+- **PROVE is a statement that is true or false.** If the answer is not known yet, write **FIND** instead of PROVE, and say exactly what counts as an answer: "FIND: a formula for $I(T)$ in terms of $M$ and $T$ alone, and prove it". When a candidate is found, add it as a new node with PROVE.
+- **Keep derivation, results and status out.** They go in the calculation and the summary. Mark a consequence of the assumptions as such, or make it a node of its own; never list it as an assumption.
+- **Mark assumptions that are your own**, rather than the user's or a source's, in Notes. Raise with the user any that change what is being claimed.
+
+The other files of the package cite these labels (C1, C1.3, D4) and do not rename them. The calculation says where it uses each assumption, and reports one that is never used or one that is missing. If the statement has to change, keep the old wording in Notes with the date, and give a node whose meaning has changed a new number, so that earlier references stay true.
 
 ### Long calculations
 

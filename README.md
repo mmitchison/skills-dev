@@ -11,6 +11,7 @@ Adapted by MTM, with Claude, from [lejono/wiki-notebook-skills](https://github.c
 - version control is git, not jj; the user commits and pushes, and Claude prepares each commit (checks, file list, message) but never runs `git add` or `git commit`, which would have to run outside the sandbox;
 - work is grouped by project: each has its own notebook and, once it has verified results to share, its own wiki in a repository of its own; one general wiki, the sources and the bibliography are shared;
 - sources are LaTeX files fetched from arXiv where possible, with PDFs kept for papers that have no source;
+- problem pages state each claim as a Lamport node, with a fixed ASSUME … PROVE … form;
 - file names carry no date (the date is in the frontmatter), except for records of one event, and standing files carry the project name;
 
 ## Contents
