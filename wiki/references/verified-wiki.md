@@ -4,7 +4,7 @@ The format of both tiers. The check script `scripts/wiki_ci.py` enforces the str
 
 ## Structure
 
-`<wiki>` is the wiki's name: `wiki` for the general wiki, `<project>-wiki` for a project's.
+`<wiki>` is the wiki's name: `physics-wiki` for the general wiki, `<project>-wiki` for a project's.
 
 ```text
 <wiki root>/

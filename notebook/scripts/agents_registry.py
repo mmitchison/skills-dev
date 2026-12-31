@@ -7,7 +7,7 @@ It gives the user's tag, the git repositories, the Obsidian vault and the genera
       "repos": ["research", "sources"],
       "vault": "research",
       "sources": "sources",
-      "wikis": [{"name": "wiki", "tier": "private", "path": "research/wiki", ...}]
+      "wikis": [{"name": "physics-wiki", "tier": "private", "path": "research/physics-wiki", ...}]
     }
 
 Projects are found from the folders, not listed. A folder `<vault>/<project>/` that

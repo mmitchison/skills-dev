@@ -10,7 +10,7 @@ This project uses the `wiki` and `notebook` skills (installed from `wiki-noteboo
 
 - `<vault>/`: the Obsidian vault, a private repository.
   - `<vault>_index.md`, `library.bib` and `attachments/`;
-  - `wiki/`: the general wiki;
+  - `physics-wiki/`: the general wiki;
   - `<project>/notebook/`: a project's notebook;
   - `<project>/wiki/`: a project's wiki, a repository of its own that can be shared with its collaborators.
 - `sources/`: original documents, shared by all projects, in folders named after their citation keys: `arxiv/<key>/` (LaTeX, with `source.json`) and `private/<key>/` (never pushed: git ignores them, and only backups hold them).

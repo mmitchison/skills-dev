@@ -17,7 +17,7 @@ __pycache__/
 .trash/
 
 # Project wikis: each is a repository of its own, so that it can be shared.
-# The general wiki, /wiki/, stays in this repository.
+# The general wiki, /physics-wiki/, stays in this repository.
 /*/wiki/
 
 # Generated data from checks (notebook) and verification scripts (wiki).

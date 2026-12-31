@@ -31,7 +31,7 @@ Write unverified results from a session as notebook pages; move them here only w
 
 ## General and project wikis
 
-- **The general wiki**, `<vault>/wiki/`, holds knowledge used across projects: concepts, standard results, literature.
+- **The general wiki**, `<vault>/physics-wiki/` (its name and path are in the registry), holds knowledge used across projects: concepts, standard results, literature.
 - **A project's wiki**, `<vault>/<project>/wiki/`, holds the verified results of one project. It is a git repository of its own, so that the user can share it with that project's collaborators, who only read it. Create one when the project has its first verified result to record, not before, and only with the user's approval.
 
 Both are in the private tier: unpublished results are allowed, and `MTM:` comments are handled the same way in both.
