@@ -55,10 +55,16 @@ The wiki skill reads the shared references in `../notebook/references/`, so inst
 
 This folder is the copy for editing, and must be a git repository. The skills Claude uses are a separate copy in `~/.claude/skills/`, which agents can read but not change. The user installs or updates them from what is committed here, in two steps.
 
-**1. Review.** This lists anything not committed, which must be nothing, then every commit since the last install with the files it changed:
+**1. Review.** First check that everything is committed. This must print nothing:
 
 ```sh
-git -C ~/agents/skills-dev status --short && git -C ~/agents/skills-dev log --stat installed..HEAD
+git -C ~/agents/skills-dev status --short
+```
+
+Then list every commit since the last install, with the files it changed:
+
+```sh
+git -C ~/agents/skills-dev log --stat installed..HEAD
 ```
 
 For the full changes, run `git -C ~/agents/skills-dev diff installed..HEAD`. The first time, before the tag `installed` exists, use `git -C ~/agents/skills-dev log --stat` instead.
