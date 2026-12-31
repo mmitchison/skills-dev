@@ -17,6 +17,10 @@ __pycache__/
 .obsidian/plugins/*/data.json
 .trash/
 
+# Project wikis: each is a repository of its own, so that it can be shared.
+# The general wiki, /wiki/, stays in this repository.
+/*/wiki/
+
 # Generated data from checks (notebook) and verification scripts (wiki).
 # Scripts and small text results in output/ are kept; bulk data goes in data/.
 **/checks/**/data/

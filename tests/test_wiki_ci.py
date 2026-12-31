@@ -108,6 +108,59 @@ class WikiCITest(unittest.TestCase):
         errors, _, _ = self.run_ci(self.root, exclude=["notebook"])
         self.assertTrue(any("outside the wiki" in e for e in errors))
 
+    def project_wiki(self, vault: Path) -> Path:
+        root = vault / "p/wiki"
+        build(root)
+        write(root, ".git/HEAD", "ref: refs/heads/main\n")
+        write(root, "library.bib", "@article{smith2024entropy,\n  title = {x}\n}\n")
+        return root
+
+    def test_project_wiki_stands_alone(self):
+        with tempfile.TemporaryDirectory() as d:
+            vault = Path(d)
+            root = self.project_wiki(vault)
+            extra = {"vault": str(vault), "standalone": True}
+            errors, warnings, _ = self.run_ci(root, **extra)
+            self.assertEqual((errors, warnings), ([], []))
+            write(vault, "attachments/plot.png", "x")
+            write(vault, "p/notebook/secret.md", "# secret\n")
+            write(root, "linear/cyclic index.md", PAGE.replace("[smith2024entropy]", "[smith2024entropy, jones2020x]")
+                  + "\n![[plot.png]] [[secret]] [n](../../notebook/secret.md)\n> Source: `sources/arxiv/k/main.tex` lines 1-2\n")
+            errors, warnings, _ = self.run_ci(root, **extra)
+            joined = "\n".join(errors)
+            self.assertIn("move it to the wiki's attachments/", joined)
+            self.assertIn("links outside the wiki (p/notebook/secret.md)", joined)
+            self.assertIn("links outside itself (../../notebook/secret.md)", joined)
+            self.assertIn("jones2020x", joined)
+            self.assertTrue(any("gives only a file" in w for w in warnings))
+            # an image in the wiki's own folder, and a citation beside the path, are fine
+            (vault / "attachments/plot.png").unlink()
+            write(root, "attachments/plot.png", "x")
+            write(root, "linear/cyclic index.md", PAGE + "\n![[plot.png]]\n> Source: `sources/a/main.tex` lines 1-2 (arXiv:2407.13820v2)\n")
+            errors, warnings, _ = self.run_ci(root, **extra)
+            self.assertEqual((errors, warnings), ([], []))
+
+    def test_project_wiki_without_its_own_repository_warns(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = self.project_wiki(Path(d))
+            (root / ".git/HEAD").unlink()
+            (root / ".git").rmdir()
+            _, warnings, _ = self.run_ci(root, vault=d, standalone=True)
+            self.assertTrue(any("not a git repository" in w for w in warnings))
+
+    def test_general_wiki_may_use_the_vaults_attachments_but_not_the_notebook(self):
+        with tempfile.TemporaryDirectory() as d:
+            vault = Path(d)
+            build(vault / "wiki")
+            write(vault, "attachments/plot.png", "x")
+            write(vault, "p/notebook/secret.md", "# secret\n")
+            write(vault / "wiki", "linear/cyclic index.md", PAGE + "\n![[plot.png]]\n")
+            errors, warnings, _ = self.run_ci(vault / "wiki", vault=str(vault))
+            self.assertEqual((errors, warnings), ([], []))
+            write(vault / "wiki", "linear/cyclic index.md", PAGE + "\n[[secret]]\n")
+            errors, _, _ = self.run_ci(vault / "wiki", vault=str(vault))
+            self.assertTrue(any("links outside the wiki" in e for e in errors))
+
     def test_public_tier_flags_private_markers(self):
         write(self.root, "linear/cyclic index.md", PAGE + "\nFrom `source/smith2024entropy/main.tex`.\n")
         errors, _, _ = self.run_ci(self.root, tier="public")

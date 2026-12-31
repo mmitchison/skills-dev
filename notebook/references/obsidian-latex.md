@@ -21,7 +21,7 @@ Shared by the `notebook` and `wiki` skills. The user reads pages in Obsidian, wh
 4. **Sources that exist only as PDFs.** An equation retyped from a PDF is a transcription and is marked as such:
 
    ```markdown
-   > Source: `sources/private/moore1956gedanken/paper.pdf` p. 145 (printed), Theorem 6. Transcribed by Claude, checked against the page image.
+   > Source: `sources/private/moore1956gedanken/paper.pdf` p. 145 (printed), Theorem 6. Transcribed by an AI agent, checked against the page image.
    ```
 
    Render the page with `pdftoppm` and compare before marking it checked. If it has not been compared, write "not yet checked against the page image".

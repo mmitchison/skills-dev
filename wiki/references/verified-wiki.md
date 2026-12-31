@@ -4,13 +4,16 @@ The format of both tiers. The check script `scripts/wiki_ci.py` enforces the str
 
 ## Structure
 
+`<wiki>` is the wiki's name: `wiki` for the general wiki, `<project>-wiki` for a project's.
+
 ```text
 <wiki root>/
 ├── <wiki>_index.md            the index: links to every section map
 ├── <wiki>_log.md              the log (see SKILL.md)
 ├── <wiki>_glossary.md         every term, alphabetical
 ├── <wiki>_conventions.md      global notation and conventions
-├── library.bib                the bibliography (bib_add.py only)
+├── library.bib                the bibliography (bib_add.py only); the general wiki uses the vault's
+├── attachments/               images; the general wiki uses the vault's
 └── <section>/
     ├── <section>_map.md       the section map: links to its pages
     ├── <page>.md
@@ -23,7 +26,7 @@ The format of both tiers. The check script `scripts/wiki_ci.py` enforces the str
 - **At most two levels below a map**: page and subpage. A page with more than about ten subpages becomes a map of its own (a sub-map, linked from its section map).
 - **Every page and map has a parent link** directly under its title: `**Parent:** [[automata_map]]`.
 - There are no pages that only summarise a source. Sources are recorded in `library.bib` and their files in the registry's `sources` folder. A reading note on one paper is allowed when the paper needs discussing in its own right, or is quoted on many pages; it goes under a Literature section like any other page, and holds that paper's notation dictionary.
-- File names are unique across the vault. Pages are named in plain words with spaces (`cyclic index.md`); maps and standing pages carry the wiki or section name (`automata_map.md`, `classicalte_glossary.md`).
+- File names are unique across the vault, including every project. Pages are named in plain words with spaces (`cyclic index.md`), with ordinary hyphens and no en dashes, so that they are easy to type; the title inside the page may use any characters. Maps and standing pages carry the section or wiki name (`automata_map.md`, `wiki_glossary.md`, `bit-register-wiki_glossary.md`). In a project's wiki, a map's name must also differ from the general wiki's maps.
 
 ## Frontmatter
 
@@ -49,7 +52,7 @@ Maps use `type: map` and carry no verification label. The standing pages (index,
 | label | meaning | evidence required |
 |---|---|---|
 | `Pub` | taken from a published or preprinted source | the source cited, by key and location, and listed in `sources:` |
-| the user's tag, e.g. `MTM` (registry `user_tag`) | checked by hand by the user | set only by the user, or at the user's explicit instruction |
+| the user's tag, e.g. `MTM` (registry `user_tag`) | checked by hand by the user | set only at the user's explicit instruction |
 | `CAS` | key steps checked by computer algebra | a script in the section's `verification/` folder, linked from the page |
 | `numerical` | checked by a script that computes or simulates the result | a script in `verification/`, linked; a result supported only this way is stated as observed |
 | `Agent` | reviewed adversarially by an agent, with no script | a note on the page saying what was reviewed and when |
@@ -69,7 +72,7 @@ Two or three sentences saying what the page establishes.
 
 ## …
 
-Content, with each claim cited: (smith2024entropy, Lemma 1, p. 5). First use of a term: bold it, define it in one clause, and link its glossary entry: the **cyclic index** ([[classicalte_glossary#Cyclic index|glossary]]) …
+Content, with each claim cited: (smith2024entropy, Lemma 1, p. 5). First use of a term: bold it, define it in one clause, and link its glossary entry: the **cyclic index** ([[bit-register-wiki_glossary#Cyclic index|glossary]]) …
 
 $$ r_T = \min(T, d_c) \tag{1} $$
 > Source: `sources/arxiv/smith2024entropy/main.tex` lines 180–181 (arXiv:2407.13820v2, Lemma 1)
@@ -83,8 +86,8 @@ Keep each page under about 100 lines. If a topic needs more, give the parts subp
 
 - An entry is one paragraph at most: the definition, its source, and a link to the page that explains more. Anything longer becomes a page.
 - Add an entry when a page first uses a term, in the same change.
-- Links to entries use the heading: `[[classicalte_glossary#Cyclic index]]`. The check script verifies that each linked heading exists, so rename a heading only together with its links.
-- The private and public wikis each have their own glossary.
+- Links to entries use the heading: `[[bit-register-wiki_glossary#Cyclic index]]`. The check script verifies that each linked heading exists, so rename a heading only together with its links.
+- Each wiki has its own glossary.
 
 ## Conventions
 

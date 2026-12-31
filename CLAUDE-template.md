@@ -8,26 +8,36 @@ This project uses the `wiki` and `notebook` skills (installed from `wiki-noteboo
 
 ## Layout
 
-- `sources/`: original documents, in folders named after their citation keys: `arxiv/<key>/` (LaTeX, with `source.json`) and `private/<key>/` (sources that cannot be downloaded again, which are never pushed: git ignores them, and only backups hold them). Add sources only when the user asks. Never edit, move, rename or delete anything here.
-- `<vault>/`: the Obsidian vault.
-  - the private wiki: `<wiki>_index.md`, `<wiki>_log.md`, `<wiki>_glossary.md`, `<wiki>_conventions.md`, `library.bib`, and one folder per section with its map;
-  - `notebook/`: the notebook, with `projects/<project>/` for Claude's pages. The rest of the notebook root is for the user's own notes.
-- Leave `<vault>/.obsidian/` and the user's own notes alone unless asked.
+- `<vault>/`: the Obsidian vault, a private repository.
+  - `<vault>_index.md`, `library.bib` and `attachments/`;
+  - `wiki/`: the general wiki;
+  - `<project>/notebook/`: a project's notebook;
+  - `<project>/wiki/`: a project's wiki, a repository of its own that can be shared with its collaborators.
+- `sources/`: original documents, shared by all projects, in folders named after their citation keys: `arxiv/<key>/` (LaTeX, with `source.json`) and `private/<key>/` (never pushed: git ignores them, and only backups hold them).
+- `papers/<project>/<paper>/`, `code/<project>/<name>/` and `public/<project>/`: one repository each, outside the vault.
 
-`registry.json`, at the top of the folder, must list the wikis and notebooks.
+`registry.json`, at the top of the folder, names the vault, the sources and the general wiki. Projects are found from the vault's folders.
 
-## Working with the user
+## Permissions
 
-- Wiki: ask before writing any new page; say what will change before substantial edits; never delete or restructure without asking.
-- Notebook: Claude may create, edit, restructure and delete pages, and writes pages unprompted only for finished derivations, checks that have been run and dead ends worth recording, mentioning each in one line.
+This table is the only statement of what an AI agent may change. It wins over the skills.
+
+| Level | Applies to |
+|---|---|
+| Free: create, edit, restructure; never delete, but supersede | `<vault>/<project>/notebook/`, `<vault>/<vault>_index.md` |
+| Ask first | `<vault>/wiki/`, `<vault>/<project>/wiki/` (`MTM:` comments are requests), `library.bib` |
+| Only when asked | `papers/`, `code/`, adding a source |
+| Never | changing anything already in `sources/`; `public/` outside a promotion session; the user's own notes; `<vault>/.obsidian/`; this file; `registry.json` |
+
+- Write notebook pages unprompted only for finished derivations, checks that have been run and dead ends worth recording, mentioning each in one line.
 - Web searches and background knowledge only with the user's agreement, marked as such.
 
 ## Version control
 
-The project is a git repository, pushed by the user to a private GitHub repository.
+Each repository is pushed by the user, to private GitHub repositories.
 
-- The user commits. Claude never runs `git add` or `git commit`: at the end of each pass of work it runs the skills' check scripts and gives the user the commands to run, with the files named and a suggested message (see the notebook skill's "Committing").
-- Claude never pushes, never rewrites history, and never changes git configuration.
+- The user commits. Never run `git add` or `git commit`: at the end of each pass of work, run the skills' check scripts and give the user the commands to run, with the files named and a suggested message (see the notebook skill's "Committing").
+- Never push, never rewrite history, and never change git configuration.
 - Commands that only read (`git status`, `git log`, `git diff`, `git show`) may be used freely. Restoring an old version of a file changes files, so ask first.
 
 ## Project specifics

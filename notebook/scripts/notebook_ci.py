@@ -9,7 +9,11 @@ It also applies the file rules in file_hygiene.py to every file git would
 track: files over 5 MiB are reported and over 25 MiB are errors, and generated
 data in checks/ or images outside the attachment folder are reported.
 
-Checked pages are markdown files whose frontmatter has a `notebook:` key.
+With a "vault" in the registry it checks the notebook of every project, and the vault's
+own index (<vault>_index.md): that it links every project, and that each project's index
+gives the paths of its papers, code and public wiki.
+
+Checked pages are markdown files whose frontmatter has a `project:` or `notebook:` key.
 Indexes (*_index.md), glossaries (*_glossary.md) and the project ledgers
 (*_log.md, *_handoff.md, *_verification-receipts.md) are link checked.
 
@@ -44,7 +48,9 @@ DATED_NAME_RE = re.compile(r"_\d{4}-\d{2}-\d{2}$")
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 MTM_LINE_RE = re.compile(r"^\s*(?:>\s*)*MTM:", re.MULTILINE)
 
-ROLES = {"summary", "problem", "calculation", "verification", "appendix", "attempts"}
+# The roles of the files in a calculation package, in reading order.
+ROLES = ("summary", "problem", "calculation", "verification", "appendix", "attempts")
+STANDING_SUFFIXES = ("_index", "_glossary", "_log", "_handoff", "_verification-receipts")
 ROLE_RE = re.compile(r"^(?P<topic>[a-z0-9-]+)_(?P<role>[a-z]+)(?:-(?P<part>\d{2}))?(?:-v(?P<v>\d+))?$")
 VALID_STATUS = {"draft", "open", "checked", "promoted", "superseded"}
 DEFAULT_USER_TAG = "User"  # used when the registry gives no "user_tag"
@@ -148,7 +154,7 @@ def check_notebook(nb: dict, errors: list, warnings: list, infos: list) -> dict:
             glossaries[p] = e
         elif stem.endswith(LEDGER_SUFFIXES):
             ledgers[p] = e
-        elif "notebook" in fm:
+        elif "project" in fm or "notebook" in fm:
             pages[p] = e
         else:
             others[p] = e  # the user's own notes and legacy files: not checked
@@ -186,8 +192,11 @@ def check_notebook(nb: dict, errors: list, warnings: list, infos: list) -> dict:
             vault_md += [p for p in walk(lr) if p.suffix == ".md" and p not in md]
     for p in vault_md:
         s = p.stem.lower()
+        if s == "readme":   # one per repository, and never linked by name
+            continue
         if s in seen and seen[s] != p:
-            errors.append(f"{tag} file name used twice (Obsidian links become ambiguous): {seen[s]} and {p}")
+            if seen[s] in md or p in md:   # a clash elsewhere is reported where it is
+                errors.append(f"{tag} file name used twice (Obsidian links become ambiguous): {seen[s]} and {p}")
         else:
             seen[s] = p
 
@@ -208,24 +217,21 @@ def check_notebook(nb: dict, errors: list, warnings: list, infos: list) -> dict:
             elif heading and heading.lower() not in headings_in(text_of(resolve[stem])):
                 warnings.append(f"{tag} link to missing heading [[{target}#{heading}]] in {rel(p)}")
 
-    # 3. Orphans, placement and index coverage.
+    # 3. Orphans and index coverage.
     index_links = {t.lower() for e in indexes.values() for t, _ in links_in(e["text"])}
     for p, e in pages.items():
-        if p.parent == root:
-            warnings.append(f"{tag} page in the notebook root (kept for the user's notes); "
-                            f"move it to projects/<project>/: {rel(p)}")
+        if p.parent != root:
+            warnings.append(f"{tag} page in a subfolder; keep every page directly in the notebook "
+                            f"and group pages in the index: {rel(p)}")
         if p.stem.lower() not in linked:
             warnings.append(f"{tag} orphan page (nothing links to it): {rel(p)}")
         elif p.stem.lower() not in index_links and e["fm"].get("status") != "superseded":
             warnings.append(f"{tag} page not listed in any index: {rel(p)}")
 
-    # 4. Standing files of each project.
-    projects_dir = root / "projects"
-    if projects_dir.exists():
-        for proj in sorted(d for d in projects_dir.iterdir() if d.is_dir() and d.name not in SKIP_DIRS):
-            for suffix in ("_index", "_log", "_handoff", "_verification-receipts"):
-                if not (proj / f"{proj.name}{suffix}.md").exists():
-                    warnings.append(f"{tag} project {proj.name} has no {proj.name}{suffix}.md")
+    # 4. Standing files.
+    for suffix in STANDING_SUFFIXES:
+        if not (root / f"{name}{suffix}.md").exists():
+            warnings.append(f"{tag} no {name}{suffix}.md")
 
     # 5. Navigation: Up present; Prev and Next reciprocal.
     stem_to_page = {p.stem.lower(): p for p in pages}
@@ -254,9 +260,11 @@ def check_notebook(nb: dict, errors: list, warnings: list, infos: list) -> dict:
                 warnings.append(f"{tag} topic slug should be lowercase words joined by hyphens: {rel(p)}")
         elif "_" in stem:
             warnings.append(f"{tag} unrecognised package role in file name "
-                            f"(roles: {sorted(ROLES)}): {rel(p)}")
+                            f"(roles: {', '.join(ROLES)}): {rel(p)}")
         elif not SLUG_RE.match(stem):
             warnings.append(f"{tag} file name should be lowercase words joined by hyphens: {rel(p)}")
+
+    check_packages(pages, tag, warnings)
 
     # 7. Frontmatter and evidence for markers.
     for p, e in pages.items():
@@ -283,8 +291,7 @@ def check_notebook(nb: dict, errors: list, warnings: list, infos: list) -> dict:
                           f"(valid: {sorted(valid_markers)}): {rel(p)}")
         elif marker in SCRIPT_MARKERS:
             refs = re.findall(r"checks/[\w./-]+", strip_frontmatter(e["text"]))
-            proj = p.parent
-            if not any((proj / r).exists() or (root / r).exists() for r in refs):
+            if not any((p.parent / r).exists() or (root / r).exists() for r in refs):
                 errors.append(f"{tag} marker {marker!r} but no existing file under checks/ is linked: {rel(p)}")
         words = len(strip_frontmatter(e["text"]).split())
         if words > SPLIT_HINT:
@@ -314,6 +321,64 @@ def check_notebook(nb: dict, errors: list, warnings: list, infos: list) -> dict:
             "ledgers": len(ledgers), "unchecked": len(others)}
 
 
+def check_packages(pages: dict, tag: str, warnings: list) -> None:
+    """A calculation package: the files `<topic>_<role>.md`."""
+    packages: dict[str, dict[str, list]] = {}
+    for p, e in pages.items():
+        m = ROLE_RE.match(p.stem)
+        if not m or m.group("role") not in ROLES:
+            continue
+        topic = m.group("topic")
+        if e["fm"].get("status") != "superseded":
+            packages.setdefault(topic, {}).setdefault(m.group("role"), []).append(e["fm"])
+    for topic, roles in sorted(packages.items()):
+        if "problem" not in roles:
+            warnings.append(f"{tag} package {topic} has no {topic}_problem.md")
+        if "calculation" in roles and "summary" not in roles:
+            warnings.append(f"{tag} package {topic} has a calculation but no {topic}_summary.md")
+        fms = [fm for group in roles.values() for fm in group]
+        checked = any(fm.get("status") in ("checked", "promoted")
+                      or fm.get("verification", "none") != "none" for fm in fms)
+        if checked and "verification" not in roles:
+            warnings.append(f"{tag} package {topic} is marked as checked but has no {topic}_verification.md")
+
+
+def check_vault(vault: Path, base: Path, projects: list[str], errors: list, warnings: list) -> None:
+    """The vault's index links every project; each project's index gives its other folders."""
+    tag = f"[{vault.name}]"
+    index = vault / f"{vault.name}_index.md"
+    links: set[str] = set()
+    if index.is_file():
+        names = {p.stem.lower() for p in walk(vault) if p.suffix == ".md"}
+        links = {Path(t).stem.lower() if t.endswith(".md") else Path(t).name.lower()
+                 for t, _ in links_in(index.read_text(errors="replace"))}
+        for t in sorted(links - names):
+            errors.append(f"{tag} broken link [[{t}]] in {index.name}")
+    else:
+        warnings.append(f"{tag} no {index.name} at the top of the vault")
+    for proj in projects:
+        if not SLUG_RE.match(proj):
+            warnings.append(f"{tag} project name should be lowercase words joined by hyphens: {proj}")
+        if index.is_file() and f"{proj}_index".lower() not in links:
+            warnings.append(f"{tag} project {proj} is not linked from {index.name}")
+        pindex = vault / proj / "notebook" / f"{proj}_index.md"
+        text = pindex.read_text(errors="replace") if pindex.is_file() else ""
+        folders = [d for kind in ("papers", "code") if (base / kind / proj).is_dir()
+                   for d in sorted((base / kind / proj).iterdir())
+                   if d.is_dir() and not d.name.startswith(".")]
+        if (base / "public" / proj).is_dir():
+            folders.append(base / "public" / proj)
+        for d in folders:
+            path = d.relative_to(base).as_posix()
+            if not re.search(re.escape(path) + r"(?![\w-])", text):
+                warnings.append(f"{tag} {proj}_index.md does not give the path {path}/")
+    for kind in ("papers", "code"):
+        if (base / kind).is_dir():
+            for d in sorted((base / kind).iterdir()):
+                if d.is_dir() and not d.name.startswith(".") and d.name not in projects:
+                    warnings.append(f"{tag} {kind}/{d.name}/ does not have the name of a project")
+
+
 def check_nested_repos(repo_root: str, errors: list, infos: list) -> None:
     """A git repository nested inside a registered repository must be ignored by it."""
     root = Path(repo_root).expanduser()
@@ -339,7 +404,7 @@ def check_nested_repos(repo_root: str, errors: list, infos: list) -> None:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Structural checks for the notebook.")
     ap.add_argument("--registry", help="registry.json (default: $AGENTS_REGISTRY, else ~/agents/registry.json)")
-    ap.add_argument("--notebook", help="check only this notebook (registry name)")
+    ap.add_argument("--notebook", help="check only this notebook (a project's name)")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
 
@@ -361,6 +426,8 @@ def main(argv: list[str] | None = None) -> int:
     user_tag = reg.get("user_tag", DEFAULT_USER_TAG)
     stats = {nb["name"]: check_notebook({"user_tag": user_tag, **nb}, errors, warnings, infos)
              for nb in notebooks}
+    if reg.get("vault") and not args.notebook:
+        check_vault(Path(reg["vault"]), reg_path.resolve().parent, reg.get("projects", []), errors, warnings)
     for repo in reg.get("repos", []):
         check_nested_repos(repo, errors, infos)
 

@@ -1,10 +1,10 @@
 # Sources
 
-How sources are found, fetched, stored and read. Sources are added only when the user asks; nothing already in a sources folder is ever edited, moved, renamed or deleted.
+How sources are found, fetched, stored and read. Add a source only when the user asks; never edit, move, rename or delete anything already in a sources folder.
 
 ## Layout
 
-The sources folder is a git repository of its own (`templates/gitignore-sources`), beside the vault:
+The sources folder is a git repository of its own (`templates/gitignore-sources`), beside the vault, and is shared by every project, so that each paper is stored once under one key:
 
 ```text
 sources/
@@ -12,7 +12,7 @@ sources/
 └── private/<key>/     sources that cannot be downloaded again (journal PDFs, drafts sent by colleagues)
 ```
 
-`private/` is never pushed: git ignores it, so it exists only on this computer and in its backups. Its files are often under publishers' terms or are other people's unpublished work, which should not sit on a third party's servers. Reading a file sends it to the model provider, so a colleague's unpublished draft is read by an agent only if the user says the colleague agrees.
+`private/` is never pushed: git ignores it, so it exists only on this computer and in its backups. Its files are often under publishers' terms or are other people's unpublished work, which should not sit on a third party's servers. Reading a file sends it to the model provider, so read a colleague's unpublished draft only if the user says the colleague agrees.
 
 Folders are named after the paper's citation key. `> Source:` lines give paths from the agents folder, such as `sources/arxiv/smith2024entropy/main.tex`.
 

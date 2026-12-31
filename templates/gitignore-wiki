@@ -1,0 +1,18 @@
+# .gitignore for a project's wiki: a repository of its own, which can be shared with collaborators.
+# Copy to the wiki's root as .gitignore before the first commit.
+.DS_Store
+__pycache__/
+*.pyc
+/.claude/
+# Each reader's own Obsidian settings
+/.obsidian/
+.trash/
+# Generated data from verification scripts; scripts and small text results are kept
+**/verification/**/data/
+**/verification/**/*.npy
+**/verification/**/*.npz
+**/verification/**/*.h5
+**/verification/**/*.hdf5
+**/verification/**/*.pkl
+**/verification/**/*.pickle
+**/verification/**/*.parquet

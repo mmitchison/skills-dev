@@ -1,6 +1,6 @@
 # Writing style (shared)
 
-Shared by the `notebook` and `wiki` skills. It applies to every page Claude writes, and to replies in conversation.
+Shared by the `notebook` and `wiki` skills. Follow it in every page you write and in replies in conversation.
 
 ## Spelling and register
 

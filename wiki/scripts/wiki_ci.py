@@ -16,6 +16,11 @@ Format checked:
 - a public wiki holds nothing private: every link resolves inside the wiki, and no
   tracked file mentions private paths, /Users/ or holds an MTM: line. A wiki is
   public if the registry says so or if a file named PUBLIC is at its top
+- in the vault, a wiki links only to its own pages: a link to a notebook or another
+  wiki is an error
+- a project's wiki stands alone, because it can be shared as its own repository: its
+  images are in its own attachments/, its library.bib holds every key its pages list,
+  and each `> Source:` line names the paper as well as the file
 - fetched sources match the checksums in their source.json (a changed file is an
   error; this reads files only and downloads nothing)
 - files git would track: over 5 MiB reported, over 25 MiB an error; generated
@@ -25,7 +30,7 @@ Format checked:
 Exit codes: 0 = clean or warnings only, 1 = errors, 2 = bad arguments.
 
 Usage:
-    wiki_ci.py [--registry PATH] [--wiki NAME] [--json]
+    wiki_ci.py [--registry PATH] [--wiki NAME] [--json]     # default: every wiki
 """
 
 from __future__ import annotations
@@ -89,6 +94,11 @@ MATHJAX_KNOWN = {
     "braket", "cancel", "boldsymbol", "det", "exp", "log", "ln", "sin", "cos",
     "epsilon", "phi", "varphi",
 }
+
+BIB_KEY_RE = re.compile(r"^\s*@\w+\s*\{\s*([^,\s]+)\s*,", re.MULTILINE)
+SOURCE_LINE_RE = re.compile(r"^\s*>\s*Source:(.*)$", re.MULTILINE)
+# What names a paper: an arXiv identifier, a DOI or a citation key
+CITATION_RE = re.compile(r"arxiv:|\bdoi\b|\b10\.\d{4,}/|\b[a-z]+\d{4}[a-z]+", re.I)
 
 SKIP_DIRS = {".git", ".obsidian", ".trash", "__pycache__"}
 
@@ -202,9 +212,13 @@ def check_wiki(entry: dict, errors: list, warnings: list, infos: list) -> dict:
 
     wiki_files = [p for p in walk(root, exclude) if p.is_file()]
     md = {p: p.read_text(errors="replace") for p in wiki_files if p.suffix == ".md"}
-    # everything in the vault, for name clashes and for links into excluded folders
-    vault_md = [p for p in walk(root) if p.is_file() and p.suffix == ".md"]
+    standalone = bool(entry.get("standalone")) or public
+    # everything in the vault, for name clashes and for links out of the wiki
+    vault = Path(entry["vault"]) if entry.get("vault") else root
+    vault_files = [p for p in walk(vault) if p.is_file()]
+    vault_md = [p for p in vault_files if p.suffix == ".md"]
     excluded_stems = {p.stem.lower(): p for p in vault_md if p not in md}
+    outside_files = {p.name.lower(): p for p in vault_files if p.suffix != ".md" and p not in set(wiki_files)}
 
     index, maps, standing, pages = {}, {}, {}, {}
     for p, text in md.items():
@@ -236,9 +250,12 @@ def check_wiki(entry: dict, errors: list, warnings: list, infos: list) -> dict:
     seen: dict[str, Path] = {}
     for p in vault_md:
         s = p.stem.lower()
+        if s == "readme":   # one per repository, and never linked by name
+            continue
         if s in seen:
-            errors.append(f"{tag} file name used twice (Obsidian links become ambiguous): "
-                          f"{seen[s].relative_to(root)} and {p.relative_to(root)}")
+            if seen[s] in md or p in md:   # a clash elsewhere is reported where it is
+                errors.append(f"{tag} file name used twice (Obsidian links become ambiguous): "
+                              f"{seen[s].relative_to(vault)} and {p.relative_to(vault)}")
         else:
             seen[s] = p
 
@@ -250,7 +267,15 @@ def check_wiki(entry: dict, errors: list, warnings: list, infos: list) -> dict:
             tpath = Path(target)
             stem = tpath.stem.lower() if tpath.suffix == ".md" or not tpath.suffix else None
             if stem is None:  # a link to a non-markdown file
-                if tpath.name.lower() not in all_names:
+                other = outside_files.get(tpath.name.lower())
+                if tpath.name.lower() in all_names:
+                    pass
+                elif other is not None:
+                    if standalone:
+                        errors.append(f"{tag} file outside the wiki, so readers of its repository cannot "
+                                      f"see it; move it to the wiki's attachments/ "
+                                      f"({other.relative_to(vault)}): [[{target}]] in {rel(p)}")
+                else:
                     (errors if public else warnings).append(f"{tag} broken link [[{target}]] in {rel(p)}")
                 continue
             linked.add(stem)
@@ -259,7 +284,7 @@ def check_wiki(entry: dict, errors: list, warnings: list, infos: list) -> dict:
                     warnings.append(f"{tag} link to missing heading [[{target}#{heading}]] in {rel(p)}")
             elif stem in excluded_stems:
                 errors.append(f"{tag} wiki page links outside the wiki "
-                              f"({excluded_stems[stem].relative_to(root)}): [[{target}]] in {rel(p)}")
+                              f"({excluded_stems[stem].relative_to(vault)}): [[{target}]] in {rel(p)}")
             else:
                 (errors if nav or public else warnings).append(
                     f"{tag} broken link [[{target}]] in {'index/map' if nav else 'page'} {rel(p)}")
@@ -377,10 +402,16 @@ def check_wiki(entry: dict, errors: list, warnings: list, infos: list) -> dict:
             infos.append(f"{tag} {n} MTM comment(s) waiting: {rel(p)}")
 
     # 9. Public tier: nothing private.
+    if standalone:
+        check_links_inside(root, tag, md, errors)
     if public:
         check_public(root, tag, md, exclude, errors)
         if entry.get("sources"):
             warnings.append(f"{tag} public wiki has a sources folder; it should link to papers, not hold them")
+
+    # A project's wiki must make sense to a reader who has nothing else.
+    if entry.get("standalone"):
+        check_standalone(root, tag, pages, errors, warnings)
 
     # 10. Tally.
     tally: dict[str, int] = {}
@@ -394,10 +425,33 @@ def check_wiki(entry: dict, errors: list, warnings: list, infos: list) -> dict:
     file_hygiene.check_tree(root, tag, errors, warnings, infos, skip_rel=exclude)
 
     # 12. Fetched sources are unchanged.
-    if entry.get("sources") and Path(entry["sources"]).expanduser().is_dir():
+    #     The sources are shared, so a project's wiki leaves this to the general wiki.
+    if (entry.get("sources") and not entry.get("standalone")
+            and Path(entry["sources"]).expanduser().is_dir()):
         check_sources(Path(entry["sources"]).expanduser(), tag, errors, warnings, infos)
 
     return {"index": len(index), "maps": len(maps), "pages": len(pages), "standing": len(standing)}
+
+
+def check_standalone(root: Path, tag: str, pages: dict, errors: list, warnings: list) -> None:
+    """A project's wiki: its own repository, bibliography and citations."""
+    if not (root / ".git").exists():
+        warnings.append(f"{tag} not a git repository; the vault's repository ignores project wikis, "
+                        f"so nothing keeps its history")
+    bib = root / "library.bib"
+    keys = set(BIB_KEY_RE.findall(bib.read_text(errors="replace"))) if bib.is_file() else set()
+    for p, e in pages.items():
+        fm = e["fm"] or {}
+        if fm.get("status") == "superseded":
+            continue
+        missing = [k for k in parse_list(fm.get("sources")) or [] if k not in keys]
+        if missing:
+            errors.append(f"{tag} source(s) not in the wiki's own library.bib {missing}: {p.relative_to(root)}")
+        for line in SOURCE_LINE_RE.findall(strip_frontmatter(e["text"])):
+            if not CITATION_RE.search(re.sub(r"`[^`]*`", "", line)):
+                warnings.append(f"{tag} a `> Source:` line gives only a file, which readers do not have; "
+                                f"add the citation: {p.relative_to(root)}")
+                break
 
 
 def check_sources(sources: Path, tag: str, errors: list, warnings: list, infos: list) -> None:
@@ -419,12 +473,8 @@ def check_sources(sources: Path, tag: str, errors: list, warnings: list, infos: 
                          f"`arxiv_fetch.py restore` can download them")
 
 
-def check_public(root: Path, tag: str, md: dict, exclude: set, errors: list) -> None:
-    """A public wiki: markdown links stay inside it, and no file it tracks holds private text.
-
-    This catches paths and markers, not private ideas written out in words; the
-    user reading each page before it is published is still the main control.
-    """
+def check_links_inside(root: Path, tag: str, md: dict, errors: list) -> None:
+    """Every markdown link leads to a file inside the wiki."""
     top = root.resolve()
     for p, text in md.items():
         body = strip_frontmatter(text)
@@ -434,10 +484,17 @@ def check_public(root: Path, tag: str, md: dict, exclude: set, errors: list) -> 
                 continue
             dest = (p.parent / urllib.parse.unquote(t)).resolve()
             if t.startswith(("/", "~")) or (dest != top and top not in dest.parents):
-                errors.append(f"{tag} public wiki links outside itself ({target}): {p.relative_to(root)}")
+                errors.append(f"{tag} wiki links outside itself ({target}): {p.relative_to(root)}")
             elif not dest.exists():
                 errors.append(f"{tag} broken link ({target}): {p.relative_to(root)}")
 
+
+def check_public(root: Path, tag: str, md: dict, exclude: set, errors: list) -> None:
+    """A public wiki: no file it tracks holds private text.
+
+    This catches paths and markers, not private ideas written out in words; the
+    user reading each page before it is published is still the main control.
+    """
     files = [f for f in walk(root, exclude) if f.is_file() and f.name != ".DS_Store"]
     rels = [f.relative_to(root).as_posix() for f in files]
     ignored = file_hygiene.git_ignored(root, rels) or set()
@@ -463,7 +520,7 @@ def check_public(root: Path, tag: str, md: dict, exclude: set, errors: list) -> 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Structural checks for a wiki.")
     ap.add_argument("--registry", help="registry.json (default: $AGENTS_REGISTRY, else ~/agents/registry.json)")
-    ap.add_argument("--wiki", help="registry name of the wiki (default: the first entry)")
+    ap.add_argument("--wiki", help="check only this wiki (default: all); a project's wiki is <project>-wiki")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
 
@@ -473,16 +530,17 @@ def main(argv: list[str] | None = None) -> int:
         print(e, file=sys.stderr)
         return 2
     wikis = reg.get("wikis", [])
-    entry = next((w for w in wikis if w["name"] == args.wiki), None) if args.wiki else (wikis[0] if wikis else None)
-    if entry is None:
+    if args.wiki:
+        wikis = [w for w in wikis if w["name"] == args.wiki]
+    if not wikis:
         print(f"no wiki named {args.wiki!r} in {reg_path}", file=sys.stderr)
         return 2
 
     errors: list[str] = []
     warnings: list[str] = []
     infos: list[str] = []
-    entry = {"user_tag": reg.get("user_tag", DEFAULT_USER_TAG), **entry}
-    stats = check_wiki(entry, errors, warnings, infos)
+    user_tag = reg.get("user_tag", DEFAULT_USER_TAG)
+    stats = {w["name"]: check_wiki({"user_tag": user_tag, **w}, errors, warnings, infos) for w in wikis}
 
     if args.json:
         print(json.dumps({"registry": str(reg_path), "errors": errors, "warnings": warnings,
@@ -496,7 +554,8 @@ def main(argv: list[str] | None = None) -> int:
         for x in infos:
             print(f"INFO    {x}")
         print(f"\n{len(errors)} error(s), {len(warnings)} warning(s). "
-              f"Pages: {stats.get('pages', 0)}, maps: {stats.get('maps', 0)}")
+              f"Pages: {sum(s.get('pages', 0) for s in stats.values())}, "
+              f"maps: {sum(s.get('maps', 0) for s in stats.values())}")
     return 1 if errors else 0
 
 

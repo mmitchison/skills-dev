@@ -36,6 +36,31 @@ class RegistryTest(unittest.TestCase):
         self.assertEqual(reg["notebooks"][0]["link_roots"], [str(self.root / "research")])
         self.assertEqual(reg["repos"], [str(self.root / "research")])
 
+    def test_projects_are_found_from_the_folders(self):
+        for d in ("wiki", "attachments", "bit-register/notebook", "bit-register/wiki",
+                  "other/notebook", "not-a-project", ".obsidian/wiki"):
+            (self.root / "research" / d).mkdir(parents=True)
+        (self.root / "registry.json").write_text(json.dumps({
+            "user_tag": "MTM", "vault": "research", "sources": "sources",
+            "wikis": [{"name": "wiki", "path": "research/wiki", "sources": "sources"}]}))
+        reg, _ = reg_mod.load(self.root / "registry.json")
+        self.assertEqual(reg["projects"], ["bit-register", "other"])
+        self.assertEqual([n["name"] for n in reg["notebooks"]], ["bit-register", "other"])
+        self.assertEqual(reg["notebooks"][0]["link_roots"], [str(self.root / "research")])
+        self.assertEqual([w["name"] for w in reg["wikis"]], ["wiki", "bit-register-wiki"])
+        shared = reg["wikis"][1]
+        self.assertTrue(shared["standalone"])
+        self.assertEqual(shared["tier"], "private")
+        self.assertEqual(shared["sources"], str(self.root / "sources"))
+        self.assertEqual({w["vault"] for w in reg["wikis"]}, {str(self.root / "research")})
+
+    def test_a_listed_notebook_is_not_added_again(self):
+        (self.root / "research/p/notebook").mkdir(parents=True)
+        (self.root / "registry.json").write_text(json.dumps({
+            "vault": "research", "notebooks": [{"name": "mine", "path": "research/p/notebook"}]}))
+        reg, _ = reg_mod.load(self.root / "registry.json")
+        self.assertEqual([n["name"] for n in reg["notebooks"]], ["mine"])
+
     def test_no_search_upwards(self):
         sub = self.root / "code" / "proj"
         sub.mkdir(parents=True)
